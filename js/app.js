@@ -583,28 +583,47 @@
       });
       var mid = pts[Math.floor((start + i - 1) / 2)];
       if (g.m >= 12 && mid) {
-        labels += '<text data-vg="' + g.g + '" x="' + (H.cx + (H.r1 + 15) * Math.cos(mid.a)).toFixed(1) + '" y="' + (H.cy - (H.r1 + 15) * Math.sin(mid.a)).toFixed(1) +
-          '" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="800" fill="' + (vs.g === g.g ? "#1A3DB8" : "#444A60") + '" style="cursor:pointer">' + g.g + "</text>";
+        // Étiquette posée à l'extérieur de l'arc, alignée vers l'extérieur sur les côtés pour ne pas toucher les sièges.
+        var cos = Math.cos(mid.a), ancre = cos < -0.35 ? "end" : cos > 0.35 ? "start" : "middle";
+        labels += '<text data-vg="' + g.g + '" x="' + (H.cx + (H.r1 + 10) * cos).toFixed(1) + '" y="' + (H.cy - (H.r1 + 10) * Math.sin(mid.a)).toFixed(1) +
+          '" text-anchor="' + ancre + '" dominant-baseline="middle" font-size="9.5" font-weight="800" fill="' + (vs.g === g.g ? "#1A3DB8" : "#444A60") + '" style="cursor:pointer">' + g.g + "</text>";
       }
     });
     var sel = vs.g && gs.filter(function (g) { return g.g === vs.g; })[0];
     var back = person ? "#/votes/personnes/" + person.id : query.c ? "#/votes/sujets/" + query.c : "#/votes";
-    return '<div class="screen enter">' + topbar(back, null).replace("</a></div>", '</a><span class="tag">' + catIcon(l.cat, 14) + " " + esc(catLabel[l.cat]) + "</span></div>") + banner +
-      '<div class="box"><p class="cap">' + fmtDate(l.date) + (l.lecture ? " · " + esc(l.lecture) : "") + (l.solennel ? " · scrutin solennel" : "") + " · " + l.leg + "e législature</p>" +
-      '<h1 class="vote-title">' + esc(l.titre) + "</h1>" +
-      '<span class="result">' + (l.sort === "adopté" ? "Adopté" : "Rejeté") + " · " + l.pour + " pour, " + l.contre + " contre, " + l.abst + " abst.</span>" +
-      '<svg class="hemi" viewBox="0 0 400 205" role="img" aria-label="Hémicycle : ' + l.pour + " pour, " + l.contre + ' contre">' + dots + labels +
-      '<text x="200" y="172" text-anchor="middle" font-size="24" font-weight="800" fill="#0B1636">' + l.pour + " / " + l.requis + '</text><text x="200" y="190" text-anchor="middle" font-size="10.5" font-weight="600" fill="#555B70">voix pour / voix nécessaires</text></svg>' +
-      '<div class="legend"><span><i style="background:' + COL.p + '"></i>Pour</span><span><i style="background:' + COL.a + '"></i>Abstention</span><span><i style="background:' + COL.c + '"></i>Contre</span><span><i style="background:' + COL.n + '"></i>N’a pas voté (' + (n - l.pour - l.contre - l.abst) + ")</span></div>" +
+    var court = shortTitle(l.titre), absents = n - l.pour - l.contre - l.abst, ok = l.sort === "adopté";
+    var gpos = function (g) { var m = Math.max(g.p, g.c, g.a); return m === 0 ? "aucun" : g.p === m ? "p" : g.c === m ? "c" : "a"; };
+    var chiffre = function (val, txt, cls) { return '<div class="vl-n' + (cls ? " " + cls : "") + '"><strong>' + val + "</strong><span>" + txt + "</span></div>"; };
+    return '<div class="screen enter vl">' + topbar(back, null).replace("</a></div>", '</a><span class="tag">' + catIcon(l.cat, 14) + " " + esc(catLabel[l.cat]) + "</span></div>") + banner +
+      '<header class="vl-head"><p class="cap">' + fmtDate(l.date) + (l.lecture ? " · " + esc(l.lecture) : "") + (l.solennel ? " · scrutin solennel" : "") + " · " + l.leg + "e législature</p>" +
+      '<h1 class="vl-title">' + esc(court) + "</h1>" + (court !== l.titre ? '<p class="vl-off">Titre officiel : ' + esc(l.titre) + "</p>" : "") + "</header>" +
+      '<div class="vl-cols"><section class="box vl-hemi">' +
+      '<svg class="hemi" viewBox="0 0 400 200" role="img" aria-label="Hémicycle : ' + l.pour + " pour, " + l.contre + " contre, " + l.abst + ' abstentions">' + dots + labels + "</svg>" +
+      '<div class="vl-count"><strong>' + l.pour + " / " + l.requis + "</strong><span>voix pour / voix nécessaires</span></div>" +
+      '<div class="legend"><span><i style="background:' + COL.p + '"></i>Pour</span><span><i style="background:' + COL.a + '"></i>Abstention</span><span><i style="background:' + COL.c + '"></i>Contre</span><span><i style="background:' + COL.n + '"></i>N’a pas voté (' + absents + ")</span></div>" +
       '<div class="tbar"><i style="width:' + (100 * l.pour / n) + "%;background:" + COL.p + '"></i><i style="width:' + (100 * l.abst / n) + "%;background:" + COL.a + '"></i><i style="width:' + (100 * l.contre / n) + "%;background:" + COL.c + '"></i><span class="thr" style="left:' + (100 * l.requis / n) + '%"></span></div>' +
       '<p class="cap">Trait noir : seuil de ' + l.requis + " voix. " + (l.leg === "16" ? "Ordre des groupes de 2022-2024 à vérifier." : "Groupes placés de gauche à droite comme dans l’hémicycle (d’après les numéros de siège officiels).") + " Dans un groupe, la place de chaque député est indicative.</p>" +
-      (sel ? '<div class="gdetail"><b>' + esc(MV.noms[sel.g] || sel.g) + "</b>" + sel.p + " pour, " + sel.c + " contre, " + sel.a + " abstention, " + Math.max(0, sel.m - sel.p - sel.c - sel.a) + " n’ont pas voté, sur " + sel.m + " députés" + (sel.coh !== null ? " · cohésion " + sel.coh + " %" + (sel.coh < 67 ? " (groupe divisé)" : "") : "") + ".</div>"
+      (sel ? '<div class="gdetail"><b>' + esc(MV.noms[sel.g] || sel.g) + "</b>" + sel.p + " pour, " + sel.c + " contre, " + sel.a + " abstention, " + Math.max(0, sel.m - sel.p - sel.c - sel.a) + " n’ont pas voté, sur " + sel.m + " députés" + (sel.coh !== null ? " · cohésion " + sel.coh + " %" + (sel.coh < 67 ? " (groupe divisé)" : "") : "") + "</div>"
         : '<p class="cap">Touche un groupe pour allumer ses sièges.</p>') +
-      '<a class="link" href="' + esc(l.url) + '" target="_blank" rel="noopener">Voir le scrutin officiel ↗</a></div>' +
-      '<p class="eb">Groupe par groupe, de gauche à droite</p><div>' + gs.map(function (g) {
-        return '<button type="button" class="grow" data-vg="' + g.g + '" aria-pressed="' + (vs.g === g.g) + '" title="' + esc(MV.noms[g.g] || g.g) + '"><span>' + g.g + '</span><span class="stack"><i style="width:' + (100 * g.p / g.m) + "%;background:" + COL.p + '"></i><i style="width:' + (100 * g.a / g.m) + "%;background:" + COL.a + '"></i><i style="width:' + (100 * g.c / g.m) + "%;background:" + COL.c + '"></i></span><span class="gn">' + (g.p + g.c + g.a) + "/" + g.m + "</span></button>";
+      '<a class="link" href="' + esc(l.url) + '" target="_blank" rel="noopener">Voir le scrutin officiel ↗</a></section>' +
+      '<aside class="vl-side"><section class="box vl-res"><span class="vl-verdict ' + (ok ? "ok" : "ko") + '">' + (ok ? "Adopté" : "Rejeté") + "</span>" +
+      '<div class="vl-ns">' + chiffre(l.pour, "pour", "p") + chiffre(l.contre, "contre", "c") + chiffre(l.abst, "abstention", "a") + chiffre(absents, "n’ont pas voté") + "</div>" +
+      '<p class="cap">Il fallait ' + l.requis + " voix pour " + (ok ? "l’adopter" : "l’adopter : il en a manqué " + Math.max(0, l.requis - l.pour)) + ".</p></section>" +
+      '<section class="box vl-cands"><p class="eb">Les candidats</p>' + D.candidates.map(function (c) {
+        var v = candVote(c.id, l);
+        if (!v.pos) return '<a class="vl-cand" href="#/votes/personnes/' + c.id + '"><b>' + esc(c.name) + '</b><small>pas de groupe à cette date</small><span class="pv n">—</span></a>';
+        var who = v.perso ? (v.pos === "x" ? "absent" + (v.gpos ? " · son groupe " + v.g + " : " + PV[v.gpos].toLowerCase() : "") : "son vote") : "vote de son groupe " + v.g;
+        return '<a class="vl-cand" href="#/votes/personnes/' + c.id + '"><b>' + esc(c.name) + "</b><small>" + esc(who) + '</small><span class="pv ' + v.pos + '">' + PV[v.pos] + "</span></a>";
+      }).join("") + '<p class="cap">Son vote quand il siégeait ; sinon, celui de son groupe.</p></section></aside></div>' +
+      '<p class="eb">Groupe par groupe, de gauche à droite</p><div class="vl-groups">' + gs.map(function (g) {
+        var k = gpos(g), nv = Math.max(0, g.m - g.p - g.c - g.a);
+        return '<button type="button" class="vl-g" data-vg="' + g.g + '" aria-pressed="' + (vs.g === g.g) + '"><span class="vl-gh"><b>' + esc(g.g) + '</b><span class="pv ' + k + '">' + (k === "aucun" ? "N’a pas voté" : PV[k]) + "</span></span>" +
+          "<small>" + esc(MV.noms[g.g] || g.g) + "</small>" +
+          '<span class="stack"><i style="width:' + (100 * g.p / g.m) + "%;background:" + COL.p + '"></i><i style="width:' + (100 * g.a / g.m) + "%;background:" + COL.a + '"></i><i style="width:' + (100 * g.c / g.m) + "%;background:" + COL.c + '"></i></span>' +
+          '<span class="vl-gc">' + g.p + " pour · " + g.c + " contre · " + g.a + " abst. · " + nv + " absents" + (g.coh !== null && g.coh < 67 ? " · <b>divisé</b>" : "") + "</span></button>";
       }).join("") + "</div>" + foot() + "</div>";
   }
+
 
   function votesPersonnes() {
     return '<div class="screen enter wide">' + topbar("#/votes", "Par personne") +
