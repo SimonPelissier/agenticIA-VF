@@ -25,3 +25,4 @@ Mis à jour à la fin de chaque tâche.
 | Hémicycle de tous les scrutins (amendements compris) dans le serveur MCP | Simon | Terminé | Après fusion : vérifier en ligne (taxe Zucman) ; la recherche par sujet reste limitée aux grands votes |
 | Design ordinateur : accueil et « Qui a voté quoi ? » plus visuels, icônes sans emoji | Simon | Terminé | Titres courts : seuls « visant à », « portant », « relatif à »… sont raccourcis ; vérifier sur de vrais écrans |
 | Page d’un vote : nouvelle mise en page (hémicycle conservé) | Simon | Terminé | Reporter le nouveau design dans l’interface MCP (mcp/app.html) |
+| Interface MCP : reprendre le nouveau design de la page d’un vote | Simon | En cours | |
