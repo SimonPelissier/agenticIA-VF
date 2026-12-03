@@ -70,12 +70,15 @@ def _js(texte):
     return json.loads(texte[texte.index("=") + 1:].strip().rstrip(";"))
 
 
+def _supabase(chemin):
+    """Lecture d'une table Supabase avec la clé publique (lecture seule)."""
+    return json.loads(_lire_url(SUPABASE_URL + "/rest/v1/" + chemin, {"apikey": SUPABASE_ANON, "Authorization": "Bearer " + SUPABASE_ANON}))
+
+
 def donnees_votes():
     """Grands votes (site_votes) et fiches des candidats (site_donnees), préparés chaque nuit par l'agent de collecte."""
     def charger():
-        url = SUPABASE_URL + "/rest/v1/collecte?select=cle,valeur&cle=in.(site_votes,site_donnees)"
-        lignes = json.loads(_lire_url(url, {"apikey": SUPABASE_ANON, "Authorization": "Bearer " + SUPABASE_ANON}))
-        return {l["cle"]: l["valeur"] for l in lignes}
+        return {l["cle"]: l["valeur"] for l in _supabase("collecte?select=cle,valeur&cle=in.(site_votes,site_donnees)")}
     return _en_cache("votes", charger)
 
 
@@ -142,11 +145,45 @@ POSITIONS = {"p": "pour", "c": "contre", "a": "abstention", "n": "non-votant", "
 LEGISLATURES = {"16": "16e législature (2022-2024)", "17": "17e législature (depuis 2024)"}
 
 
+CODES = {"pour": "p", "contre": "c", "abstention": "a", "non-votant": "n"}
+
+
+def _scrutin(v, ident):
+    """Un scrutin qui n'est pas un grand vote (amendement, article…), lu dans les tables scrutins et votes_candidats,
+    mis dans la même forme qu'un grand vote. Ex. la taxe Zucman (VTANR5L17V3300), un amendement au budget 2026."""
+    def charger():
+        lignes = _supabase("scrutins?select=*&uid=eq." + ident)
+        if not lignes:
+            return None
+        s = lignes[0]
+        perso = {x["candidat"]: CODES.get(x["position"]) for x in _supabase("votes_candidats?select=candidat,position&scrutin=eq." + ident)}
+        # Famille de chaque groupe (pour le vote du groupe d'un candidat qui ne siégeait pas) et ordre de l'hémicycle.
+        familles = {g["g"]: g.get("f") for l in v["site_votes"]["lois"] for g in l["groupes"]}
+        ordre = v["site_votes"].get("ordre", {}).get(s["legislature"], [])
+        groupes = sorted(s.get("groupes") or [], key=lambda g: ordre.index(g["groupe"]) if g["groupe"] in ordre else len(ordre))
+        titre = (s.get("titre") or "").strip()
+        return {
+            "id": s["uid"], "leg": s["legislature"], "date": s["date"], "titre": titre[:1].upper() + titre[1:], "lecture": None,
+            "genre": None, "cat": None, "sort": s["sort"], "pour": s["pour"], "contre": s["contre"], "abst": s["abstentions"],
+            "requis": s["requis"], "url": s["url"], "solennel": s["solennel"],
+            "groupes": [{"g": g["groupe"], "f": familles.get(g["groupe"]), "m": g.get("membres") or 0, "p": g["pour"], "c": g["contre"],
+                         "a": g["abstentions"], "coh": g.get("cohesion")} for g in groupes],
+            "_votes_perso": perso,
+        }
+    return _en_cache("scrutin:" + ident, charger)
+
+
 def _loi(v, ident):
+    """Un grand vote, ou à défaut n'importe quel scrutin public des 16e et 17e législatures."""
+    ident = (ident or "").strip().upper()
     for l in v["site_votes"]["lois"]:
         if l["id"] == ident:
             return l
-    raise Erreur("Vote inconnu : %s. Utilise rechercher_votes pour trouver son identifiant (ex. VTANR5L17V3300)." % ident)
+    if re.match(r"^VT[A-Z0-9]{3,30}$", ident):
+        s = _scrutin(v, ident)
+        if s:
+            return s
+    raise Erreur("Vote inconnu : %s. Utilise rechercher_votes pour trouver son identifiant (ex. %s)." % (ident, v["site_votes"]["lois"][0]["id"]))
 
 
 def _candidat(v, ident):
@@ -164,7 +201,8 @@ def _categories(v):
 def resume_loi(v, l):
     return {
         "id": l["id"], "date": l["date"], "titre": l["titre"], "lecture": l.get("lecture"),
-        "categorie": _categories(v).get(l["cat"], l["cat"]), "genre": l["genre"],
+        "grand_vote": bool(l.get("genre")),
+        "categorie": _categories(v).get(l["cat"], l["cat"]), "genre": l["genre"] or "amendement, article ou autre scrutin",
         "resultat": l["sort"], "pour": l["pour"], "contre": l["contre"], "abstentions": l["abst"],
         "voix_necessaires": l["requis"], "solennel": l["solennel"], "legislature": LEGISLATURES.get(l["leg"], l["leg"]),
         "source": l["url"],
@@ -176,7 +214,7 @@ def _siegeait(c, date):
 
 
 def _vote_groupe(c, l):
-    g = next((x for x in l["groupes"] if x.get("f") == c["famille"]), None)
+    g = next((x for x in l["groupes"] if x.get("f") and x.get("f") == c["famille"]), None)
     if not g:
         return None
     m = max(g["p"], g["c"], g["a"])
@@ -188,7 +226,7 @@ def vote_candidat(c, l):
     """Même règle que le site (js/app.js, candVote) : son vote s'il siégeait ; sinon celui de son groupe, dit comme tel."""
     gv = _vote_groupe(c, l)
     if _siegeait(c, l["date"]):
-        mien = c["votes"].get(l["id"])
+        mien = l["_votes_perso"].get(c["id"]) if "_votes_perso" in l else c["votes"].get(l["id"])
         if mien:
             return {"type": "vote personnel", "position": POSITIONS[mien], "code": mien, "groupe": gv and gv["groupe"]}
         return {"type": "vote personnel", "position": "absent (siégeait, n'a pas pris part au vote)", "code": "x",
@@ -482,9 +520,10 @@ OUTILS = [
               "depuis": DATE_DEPUIS, "jusqu_a": DATE_JUSQU,
               "limite": {"type": "integer", "minimum": 1, "maximum": 30, "description": "Nombre de votes renvoyés (10 par défaut)."}})),
     ("detail_vote", detail_vote, "Détail d'un vote",
-     "Un grand vote en détail : résultat, position et cohésion de chaque groupe politique de gauche à droite de l'hémicycle, "
-     "vote de chaque candidat à la présidentielle, lien vers le scrutin officiel.",
-     _schema({"id": {"type": "string", "description": "Identifiant officiel du vote, ex. VTANR5L17V3300 (voir rechercher_votes)."}}, ["id"])),
+     "Un scrutin en détail : résultat, position et cohésion de chaque groupe politique de gauche à droite de l'hémicycle, "
+     "vote de chaque candidat à la présidentielle, lien vers le scrutin officiel. Accepte les grands votes et tout autre scrutin "
+     "public depuis 2022 (amendements, articles), par exemple les votes clés renvoyés par bilan_candidat.",
+     _schema({"id": {"type": "string", "description": "Identifiant officiel du scrutin, ex. VTANR5L17V3300 (taxe Zucman) ; voir rechercher_votes ou bilan_candidat."}}, ["id"])),
     ("vote_du_candidat", vote_du_candidat, "Vote d'un candidat",
      "Ce qu'un candidat a voté : sur un vote précis (vote_id), ou sur les grands votes d'un sujet (texte, categorie, dates). "
      "S'il ne siégeait pas ce jour-là (pas encore député, ministre…), renvoie le vote de son groupe, indiqué comme tel.",

@@ -246,6 +246,7 @@
     var sel = choix && gs.filter(function (g) { return g.groupe === choix; })[0];
     var absents = n - d.pour - d.contre - d.abstentions;
     return '<div class="box"><p class="cap">' + date(d.date) + (d.lecture ? " · " + esc(d.lecture) : "") + (d.solennel ? " · scrutin solennel" : "") + " · " + esc(d.legislature) + "</p>" +
+      (d.grand_vote === false ? '<span class="pill">Amendement, article ou autre scrutin : pas un vote final</span>' : "") +
       "<h1>" + esc(d.titre) + "</h1>" +
       '<span class="pill ' + (d.resultat === "adopté" ? "ok" : "ko") + '">' + (d.resultat === "adopté" ? "Adopté" : "Rejeté") + " · " + d.pour + " pour, " + d.contre + " contre, " + d.abstentions + " abst.</span>" +
       '<svg class="hemi" viewBox="0 0 400 205" role="img" aria-label="Hémicycle : ' + d.pour + " pour, " + d.contre + ' contre">' + points + noms +

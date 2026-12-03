@@ -20,7 +20,7 @@ Dans Claude Code : `claude mcp add --transport http marian https://agenticia-vf.
 | --- | --- |
 | `references` | Identifiants des candidats, catégories de votes, partis, législatures. Claude l'appelle en premier |
 | `rechercher_votes` | Grands votes filtrés par mots (titre ou catégorie), catégorie, législature, résultat, dates ; du plus récent au plus ancien |
-| `detail_vote` | Un vote : résultat, chaque groupe de gauche à droite (voix, position, cohésion), vote de chaque candidat, lien officiel |
+| `detail_vote` | Un scrutin : résultat, chaque groupe de gauche à droite (voix, position, cohésion), vote de chaque candidat, lien officiel. Grands votes **et** tout autre scrutin public depuis 2022 (amendements, articles), comme la taxe Zucman |
 | `vote_du_candidat` | Le vote d'un candidat sur un vote précis ou sur un sujet ; s'il ne siégeait pas, le vote de son groupe, dit comme tel |
 | `bilan_candidat` | Mandats, groupes, participation aux scrutins solennels et médiane de l'hémicycle, votes sur les votes clés de MarIAn |
 | `comparer_candidats` | Combien de fois deux candidats ont voté pareil, avec des exemples de désaccords |
@@ -60,7 +60,7 @@ Après une mise à jour des outils, il peut falloir **retirer puis rajouter le c
 
 ## Limites connues
 
-- Seulement les **grands votes** (vote final d'un texte, motions de censure, déclarations du gouvernement), pas les amendements.
+- La recherche (`rechercher_votes`, `comparer_candidats`, `vote_du_candidat` par sujet) porte sur les **grands votes** (vote final d'un texte, motions de censure, déclarations du gouvernement). `detail_vote` et `vote_du_candidat` avec un identifiant acceptent en plus **tout scrutin public** depuis 2022 (amendements, articles), lus dans les tables `scrutins` et `votes_candidats` de Supabase : c'est le cas des votes clés comme la taxe Zucman ou la loi Duplomb.
 - La recherche porte sur le **titre** et la catégorie. Les motions de censure s'appellent « Motion de censure (après un 49.3) », sans le nom du texte visé : pour la réforme des retraites de 2023, chercher par date (mars 2023).
 - Les données sont gardées 10 minutes en mémoire : un vote arrivé dans la nuit apparaît au plus 10 minutes après.
 
