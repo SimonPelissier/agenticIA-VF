@@ -49,6 +49,37 @@
   .legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 600; }
   .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
   .groupes { display: flex; flex-direction: column; gap: 4px; }
+  /* Vue « vote » : même mise en page que la page d'un vote du site */
+  .vl-titre { font-size: 21px; }
+  .vl-cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+  .vl-hemi { flex: 999 1 380px; min-width: 0; }
+  .vl-cote { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .vl-compte { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: -6px; }
+  .vl-compte strong { font-size: 26px; line-height: 1; letter-spacing: -0.03em; }
+  .vl-compte span { font-size: 11px; font-weight: 600; color: var(--mute); }
+  .vl-verdict { align-self: flex-start; font-weight: 800; font-size: 14px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--ink); }
+  .vl-verdict.ok { background: #E3F4E9; color: #1D6B3B; } .vl-verdict.ko { background: #FDECEC; color: #A3262A; }
+  .vl-ns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .vl-n { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 12px; background: var(--cream); border-left: 5px solid var(--n); }
+  .vl-n.p { border-left-color: var(--p); } .vl-n.c { border-left-color: var(--c); } .vl-n.a { border-left-color: var(--a); }
+  .vl-n strong { font-size: 22px; line-height: 1.1; letter-spacing: -0.02em; }
+  .vl-n span { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+  .vl-cands { gap: 0; }
+  .vl-cand { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+  .vl-cand b { font-size: 13px; }
+  .vl-cand small { grid-column: 1; font-size: 11px; color: var(--mute); }
+  .vl-cand .pv { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .pv { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .pv.p { background: #E3F4E9; color: #1D6B3B; } .pv.c { background: #FFE8D6; color: #8A3000; }
+  .pv.a { background: #E9EDF4; color: #3D4A63; } .pv.n { background: var(--white); color: var(--mute); border: 1.5px dashed var(--mute); }
+  .vl-groupes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .vl-g { display: flex; flex-direction: column; gap: 5px; text-align: left; padding: 10px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--white); }
+  .vl-g[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .vl-gh { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .vl-gh b { font-size: 14px; }
+  .vl-g small { font-size: 11px; color: var(--ink-2); line-height: 1.3; }
+  .vl-gc { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+  .vl-gc b { color: #8A3000; }
   .groupe { display: grid; grid-template-columns: 74px 1fr 56px; gap: 8px; align-items: center; background: none; border: 0; padding: 3px 4px; border-radius: 8px; font-size: 12px; text-align: left; }
   .groupe[aria-pressed="true"] { background: var(--accent-soft); }
   .groupe b { font-size: 12px; }
@@ -190,6 +221,11 @@
   var MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function date(iso) { if (!iso) return ""; var p = iso.slice(0, 10).split("-"); return +p[2] + " " + MOIS[+p[1] - 1] + " " + p[0]; }
+  // Titre court pour les listes, même règle que le site (js/app.js) : sans « Proposition de loi visant à… ».
+  function titreCourt(t) {
+    var m = String(t || "").match(/^(?:proposition|projet) de loi(?: organique| constitutionnelle)?\s+(?:visant à|tendant à|portant|relative à la|relative à l[’']|relative aux|relative au|relative à|relatif à la|relatif à l[’']|relatif aux|relatif au|relatif à)\s*(.+)$/i);
+    return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : t;
+  }
   function lien(url, texte) { return url ? '<button type="button" class="lien" data-lien="' + esc(url) + '">' + esc(texte) + " ↗</button>" : ""; }
   function couleurPosition(pos) { var k = (pos || "").split(" ")[0]; return COUL[k] || "var(--n)"; }
   function position(v) {
@@ -205,7 +241,7 @@
   }
   function carteVote(l, extra) {
     return '<button type="button" class="carte" data-vote="' + esc(l.id) + '"><span class="m"><span>' + date(l.date) + (l.lecture ? " · " + esc(l.lecture) : "") +
-      "</span>" + resultat(l) + "</span><b>" + esc(l.titre) + "</b>" + (extra || mini(l)) + "</button>";
+      "</span>" + resultat(l) + "</span><b>" + esc(titreCourt(l.titre)) + "</b>" + (extra || mini(l)) + "</button>";
   }
   function source(d) { var s = d.source || d.source_donnees; return s ? '<p class="cap">Source : ' + esc(s.donnees) + (s.votes_a_jour_au ? " · votes à jour au " + date(s.votes_a_jour_au) : "") + "</p>" : ""; }
 
@@ -239,34 +275,47 @@
       });
       var milieu = H.pts[Math.floor((debut + i - 1) / 2)];
       if (g.membres >= 12 && milieu) {
-        noms += '<text data-groupe="' + esc(g.groupe) + '" x="' + (H.cx + (H.r1 + 15) * Math.cos(milieu.a)).toFixed(1) + '" y="' + (H.cy - (H.r1 + 15) * Math.sin(milieu.a)).toFixed(1) +
-          '" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="800" fill="' + (choix === g.groupe ? "#1A3DB8" : "#444A60") + '">' + esc(g.groupe) + "</text>";
+        // Même règle que le site : étiquette hors de l'arc, alignée vers l'extérieur sur les côtés.
+        var cos = Math.cos(milieu.a), ancre = cos < -0.35 ? "end" : cos > 0.35 ? "start" : "middle";
+        noms += '<text data-groupe="' + esc(g.groupe) + '" x="' + (H.cx + (H.r1 + 10) * cos).toFixed(1) + '" y="' + (H.cy - (H.r1 + 10) * Math.sin(milieu.a)).toFixed(1) +
+          '" text-anchor="' + ancre + '" dominant-baseline="middle" font-size="9.5" font-weight="800" fill="' + (choix === g.groupe ? "#1A3DB8" : "#444A60") + '">' + esc(g.groupe) + "</text>";
       }
     });
     var sel = choix && gs.filter(function (g) { return g.groupe === choix; })[0];
-    var absents = n - d.pour - d.contre - d.abstentions;
-    return '<div class="box"><p class="cap">' + date(d.date) + (d.lecture ? " · " + esc(d.lecture) : "") + (d.solennel ? " · scrutin solennel" : "") + " · " + esc(d.legislature) + "</p>" +
+    var absents = n - d.pour - d.contre - d.abstentions, ok = d.resultat === "adopté", court = titreCourt(d.titre);
+    var chiffre = function (val, txt, cls) { return '<div class="vl-n ' + cls + '"><strong>' + val + "</strong><span>" + txt + "</span></div>"; };
+    var code = function (pos) { var k = (pos || "").split(" ")[0]; return k === "pour" ? "p" : k === "contre" ? "c" : k === "abstention" ? "a" : "n"; };
+    return '<p class="cap">' + date(d.date) + (d.lecture ? " · " + esc(d.lecture) : "") + (d.solennel ? " · scrutin solennel" : "") + " · " + esc(d.legislature) + "</p>" +
       (d.grand_vote === false ? '<span class="pill">Amendement, article ou autre scrutin : pas un vote final</span>' : "") +
-      "<h1>" + esc(d.titre) + "</h1>" +
-      '<span class="pill ' + (d.resultat === "adopté" ? "ok" : "ko") + '">' + (d.resultat === "adopté" ? "Adopté" : "Rejeté") + " · " + d.pour + " pour, " + d.contre + " contre, " + d.abstentions + " abst.</span>" +
-      '<svg class="hemi" viewBox="0 0 400 205" role="img" aria-label="Hémicycle : ' + d.pour + " pour, " + d.contre + ' contre">' + points + noms +
-      '<text x="200" y="172" text-anchor="middle" font-size="24" font-weight="800" fill="#0B1636">' + d.pour + " / " + d.voix_necessaires + "</text>" +
-      '<text x="200" y="190" text-anchor="middle" font-size="10.5" font-weight="600" fill="#555B70">voix pour / voix nécessaires</text></svg>' +
+      '<h1 class="vl-titre">' + esc(court) + "</h1>" + (court !== d.titre ? '<p class="cap">Titre officiel : ' + esc(d.titre) + "</p>" : "") +
+      '<div class="vl-cols"><div class="box vl-hemi">' +
+      '<svg class="hemi" viewBox="0 0 400 200" role="img" aria-label="Hémicycle : ' + d.pour + " pour, " + d.contre + " contre, " + d.abstentions + ' abstentions">' + points + noms + "</svg>" +
+      '<div class="vl-compte"><strong>' + d.pour + " / " + d.voix_necessaires + "</strong><span>voix pour / voix nécessaires</span></div>" +
       '<div class="legende"><span><i style="background:var(--p)"></i>Pour</span><span><i style="background:var(--a)"></i>Abstention</span><span><i style="background:var(--c)"></i>Contre</span><span><i style="background:var(--n)"></i>N’a pas voté (' + absents + ")</span></div>" +
       (sel ? '<div class="detail-groupe"><b>' + esc(sel.nom) + "</b> : " + sel.pour + " pour, " + sel.contre + " contre, " + sel.abstention + " abstention, " +
-        Math.max(0, sel.membres - sel.pour - sel.contre - sel.abstention) + " n’ont pas voté, sur " + sel.membres + " députés" + (sel.cohesion != null ? " · cohésion " + sel.cohesion + " %" : "") + "</div>"
+        Math.max(0, sel.membres - sel.pour - sel.contre - sel.abstention) + " n’ont pas voté, sur " + sel.membres + " députés" + (sel.cohesion != null ? " · cohésion " + sel.cohesion + " %" + (sel.cohesion < 67 ? " (groupe divisé)" : "") : "") + "</div>"
         : '<p class="cap">Touche un groupe pour allumer ses sièges.</p>') +
       lien(d.source, "Voir le scrutin officiel") + "</div>" +
-      "<h2>Groupe par groupe, de gauche à droite</h2><div class=\"groupes\">" + gs.map(function (g) {
-        return '<button type="button" class="groupe" data-groupe="' + esc(g.groupe) + '" aria-pressed="' + (choix === g.groupe) + '" title="' + esc(g.nom) + '"><b>' + esc(g.groupe) + '</b><span class="barre"><i style="width:' +
-          100 * g.pour / g.membres + '%;background:var(--p)"></i><i style="width:' + 100 * g.abstention / g.membres + '%;background:var(--a)"></i><i style="width:' + 100 * g.contre / g.membres +
-          '%;background:var(--c)"></i></span><span class="cap">' + esc(g.position) + "</span></button>";
+      '<div class="vl-cote"><div class="box"><span class="vl-verdict ' + (ok ? "ok" : "ko") + '">' + (ok ? "Adopté" : "Rejeté") + "</span>" +
+      '<div class="vl-ns">' + chiffre(d.pour, "pour", "p") + chiffre(d.contre, "contre", "c") + chiffre(d.abstentions, "abstention", "a") + chiffre(absents, "n’ont pas voté", "n") + "</div>" +
+      '<p class="cap">Il fallait ' + d.voix_necessaires + " voix pour l’adopter" + (ok ? "." : " : il en a manqué " + Math.max(0, d.voix_necessaires - d.pour) + ".") + "</p></div>" +
+      '<div class="box vl-cands"><h2>Les candidats</h2>' + (d.votes_des_candidats || []).map(function (c) {
+        var perso = c.type === "vote personnel", absent = /^absent/.test(c.position || "");
+        var qui = perso ? (absent ? "absent" + (c.vote_du_groupe ? " · son groupe " + c.groupe + " : " + c.vote_du_groupe : "") : "son vote")
+          : c.type === "aucun" ? "pas de groupe à cette date" : "vote de son groupe " + (c.groupe || "");
+        var etiquette = absent ? "Absent" : c.type === "aucun" ? "—" : (c.position || "").charAt(0).toUpperCase() + (c.position || "").slice(1);
+        return '<div class="vl-cand"><b>' + esc(c.candidat) + "</b><small>" + esc(qui) + '</small><span class="pv ' + (absent ? "n" : code(c.position)) + '">' + esc(etiquette) + "</span></div>";
+      }).join("") + '<p class="cap">Son vote quand il siégeait ; sinon, celui de son groupe.</p></div></div></div>' +
+      "<h2>Groupe par groupe, de gauche à droite</h2><div class=\"vl-groupes\">" + gs.map(function (g) {
+        var nv = Math.max(0, g.membres - g.pour - g.contre - g.abstention), k = code(g.position);
+        return '<button type="button" class="vl-g" data-groupe="' + esc(g.groupe) + '" aria-pressed="' + (choix === g.groupe) + '"><span class="vl-gh"><b>' + esc(g.groupe) + '</b><span class="pv ' + k + '">' +
+          esc(k === "n" ? "N’a pas voté" : g.position.charAt(0).toUpperCase() + g.position.slice(1)) + "</span></span><small>" + esc(g.nom) + "</small>" +
+          '<span class="barre"><i style="width:' + 100 * g.pour / g.membres + '%;background:var(--p)"></i><i style="width:' + 100 * g.abstention / g.membres + '%;background:var(--a)"></i><i style="width:' + 100 * g.contre / g.membres + '%;background:var(--c)"></i></span>' +
+          '<span class="vl-gc">' + g.pour + " pour · " + g.contre + " contre · " + g.abstention + " abst. · " + nv + " absents" + (g.cohesion != null && g.cohesion < 67 ? " · <b>divisé</b>" : "") + "</span></button>";
       }).join("") + "</div>" +
-      "<h2>Les candidats</h2><div class=\"box lignes\">" + (d.votes_des_candidats || []).map(function (c) {
-        return '<div class="ligne"><span>' + esc(c.candidat) + "</span><span>" + position(c) + "</span></div>";
-      }).join("") + "</div>" +
-      '<p class="cap">Quand un candidat ne siégeait pas, c’est le vote de son groupe, indiqué comme tel. Dans un groupe, la place de chaque député est indicative.</p>' + source(d.source_donnees ? { source: d.source_donnees } : d);
+      '<p class="cap">Dans un groupe, la place de chaque député est indicative.</p>' + source(d.source_donnees ? { source: d.source_donnees } : d);
   }
+
 
   function vueCandidat(d) {
     var part = d.participation, med = part && part.mediane_de_l_hemicycle_aux_solennels, sol = part && part.scrutins_solennels;
@@ -309,7 +358,7 @@
         : '<div class="box"><p>Aucun grand vote où l’on connaît leurs deux positions.</p></div>') +
       '<p class="note">' + esc(d.regle) + "</p>" +
       (ex.length ? "<h2>Quand ils n’ont pas voté pareil</h2><div class=\"grille\">" + ex.map(function (x) {
-        return '<button type="button" class="carte" data-vote="' + esc(x.id) + '"><span class="m"><span>' + date(x.date) + "</span></span><b>" + esc(x.vote) + "</b>" +
+        return '<button type="button" class="carte" data-vote="' + esc(x.id) + '"><span class="m"><span>' + date(x.date) + "</span></span><b>" + esc(titreCourt(x.vote)) + "</b>" +
           '<span class="pos">' + esc(a) + " : " + esc(x[a]) + '</span><span class="pos">' + esc(b) + " : " + esc(x[b]) + "</span></button>";
       }).join("") + "</div>" : "") + source(d);
   }

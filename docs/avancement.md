@@ -24,4 +24,5 @@ Mis à jour à la fin de chaque tâche.
 | MCP App : interfaces visuelles du serveur MCP dans Claude | Simon | Terminé | Après fusion : tester dans claude.ai (retirer puis rajouter le connecteur) ; ajuster si l'hôte applique la spécification différemment |
 | Hémicycle de tous les scrutins (amendements compris) dans le serveur MCP | Simon | Terminé | Après fusion : vérifier en ligne (taxe Zucman) ; la recherche par sujet reste limitée aux grands votes |
 | Design ordinateur : accueil et « Qui a voté quoi ? » plus visuels, icônes sans emoji | Simon | Terminé | Titres courts : seuls « visant à », « portant », « relatif à »… sont raccourcis ; vérifier sur de vrais écrans |
-| Page d’un vote : nouvelle mise en page (hémicycle conservé) | Simon | Terminé | Reporter le nouveau design dans l’interface MCP (mcp/app.html) |
+| Page d’un vote : nouvelle mise en page (hémicycle conservé) | Simon | Terminé | Fait aussi dans l’interface MCP |
+| Interface MCP : reprendre le nouveau design de la page d’un vote | Simon | Terminé | Vérifier l’affichage dans claude.ai après fusion |
