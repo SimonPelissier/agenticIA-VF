@@ -22,3 +22,4 @@ Mis à jour à la fin de chaque tâche.
 | Affichage adapté à l'appareil : téléphone, tablette, ordinateur | Simon | Terminé | Vérifier sur de vrais appareils (iPad, ordinateur portable, grand écran) |
 | Serveur MCP public de MarIAn (outils Votes et Programmes) | Simon | Terminé | Après fusion : tester l'adresse publique, l'ajouter dans claude.ai ; plus tard : outils Actualité et « dit et vote » |
 | MCP App : interfaces visuelles du serveur MCP dans Claude | Simon | Terminé | Après fusion : tester dans claude.ai (retirer puis rajouter le connecteur) ; ajuster si l'hôte applique la spécification différemment |
+| Hémicycle de tous les scrutins (amendements compris) dans le serveur MCP | Simon | En cours | |
