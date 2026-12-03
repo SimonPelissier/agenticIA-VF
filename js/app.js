@@ -52,7 +52,8 @@
     vote: "M4 11h16v9H4zM9 11V4h6v7M8 15h8",
     sliders: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
     search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
-    spark: "M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"
+    spark: "M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z",
+    person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"
   };
 
   // Stockage local, uniquement sur l'appareil : préférences du fil d'actualité.
@@ -86,7 +87,7 @@
     var recents = MA.articles.filter(function (a) { return a.date >= semaine; });
     var publies = PR.partis.filter(function (p) { return p.statut === "publie"; });
     var dernier = MV.lois[0];
-    return '<div class="screen enter wide">' + brandBar() +
+    return '<div class="screen enter wide">' + homeDesk(dernier, publies) + '<div class="home-mob">' + brandBar() +
       '<h1 class="headline">Ce qu’ils promettent.<br><span>Ce qu’ils ont voté.</span></h1>' +
       '<a class="home-card dark" href="#/actu"><span class="hc-top"><span class="hc-ic">' + icon(I.news) + '</span><span class="hc-n">' + recents.length + " article" + (recents.length > 1 ? "s" : "") + " cette semaine</span></span>" +
       '<span class="hc-title">L’actu qui te parle</span>' +
@@ -98,8 +99,54 @@
       '<a class="home-card accent" href="#/votes"><span class="hc-top"><span class="hc-ic">' + icon(I.vote) + '</span><span class="hc-n">' + MV.lois.length + " grands votes</span></span>" +
       '<span class="hc-title">Qui a voté quoi ?</span>' +
       (dernier ? '<span class="hc-line">Dernier : ' + esc(dernier.titre) + " · " + (dernier.sort === "adopté" ? "adopté" : "rejeté") + " le " + fmtDate(dernier.date) + "</span>" : "") +
-      '<span class="hc-go">Voir les votes' + icon(I.arrow, 18) + "</span></a>" +
+      '<span class="hc-go">Voir les votes' + icon(I.arrow, 18) + "</span></a></div>" +
       foot() + "</div>";
+  }
+
+  // Hémicycle en demi-cercle (votes exprimés) : pour, abstention, contre, de gauche à droite.
+  function arc(l, size) {
+    var t = (l.pour + l.abst + l.contre) || 1, a1 = 180 * l.pour / t, a2 = a1 + 180 * l.abst / t;
+    return '<div class="arc" style="width:' + size + "px;height:" + (size / 2 + 2) + 'px" role="img" aria-label="' + l.pour + " pour, " + l.abst + " abstentions, " + l.contre + ' contre">' +
+      '<i style="background:conic-gradient(from 270deg,' + COL.p + " 0deg " + a1 + "deg," + COL.a + " " + a1 + "deg " + a2 + "deg," + COL.c + " " + a2 + 'deg 180deg,transparent 180deg)"></i>' +
+      '<span class="arc-n"><strong>' + l.pour + " / " + l.requis + "</strong><small>voix pour / nécessaires</small></span></div>";
+  }
+  function legend(l) {
+    return '<div class="arc-legend"><span><i style="background:' + COL.p + '"></i>' + l.pour + ' pour</span><span><i style="background:' + COL.a + '"></i>' + l.abst +
+      ' abst.</span><span><i style="background:' + COL.c + '"></i>' + l.contre + " contre</span></div>";
+  }
+
+  // Accueil, tablette et ordinateur : compte à rebours, chiffres clés, puis ce qu'ils disent, votent et proposent.
+  function homeDesk(dernier, publies) {
+    var decl = MA.declarations.slice().sort(function (a, b) { return (b.date + b.id > a.date + a.id) ? 1 : -1; }).slice(0, 3);
+    var semaine = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    var autres = MV.lois.slice(1).filter(function (l) { return l.date >= semaine; }).slice(0, 3);
+    var autresPartis = PR.partis.length - publies.length;
+    var stat = function (n, txt) { return '<div class="hd-stat"><strong>' + n + "</strong><span>" + txt + "</span></div>"; };
+    var titre = function (txt, note) { return '<div class="hd-h"><h2>' + txt + "</h2><span>" + note + "</span></div>"; };
+    return '<div class="home-desk">' +
+      '<section class="hd-hero"><div class="hd-intro"><h1 class="headline">Ce qu’ils promettent.<br><span>Ce qu’ils ont voté.</span></h1>' +
+      '<p class="hd-lead">La présidentielle 2027 avec des sources : les mots des candidats, leurs programmes recopiés mot pour mot, leurs votes à l’Assemblée.</p>' +
+      '<div class="hd-stats">' + stat(MV.lois.length, "grands votes depuis 2022") + stat(MA.declarations.length, "citations des candidats, sourcées") + stat(publies.length, "programmes publiés") + "</div></div>" +
+      '<div class="hd-count"><span class="hd-kick">Premier tour</span><div class="hd-j"><strong>J–' + daysLeft() + "</strong><span>avant le vote, le " + fmtDate(D.electionDate) + "</span>" +
+      (D.electionDateProvisional ? "<small>Date provisoire</small>" : "") + '</div><a class="hd-cta" href="#/votes/personnes">Qui sont les candidats ?</a></div></section>' +
+      '<section class="hd-cols"><div class="hd-col">' + titre("Ils ont dit", "dernières citations") +
+      (decl.length ? decl.map(function (d) {
+        var c = candidate(d.candidat), art = MA.articles.filter(function (a) { return a.url === d.url; })[0];
+        return '<a class="hd-quote" href="' + (art ? "#/actu/a/" + art.id : esc(d.url)) + '"' + (art ? "" : ' target="_blank" rel="noopener"') + "><blockquote>« " + esc(d.citation) + " »</blockquote>" +
+          "<span><b>" + esc(c ? c.name : d.candidat) + "</b><small>" + esc(MA.medias[d.media] || d.media) + " · " + fmtDate(d.date) + "</small></span></a>";
+      }).join("") : '<p class="cap">Pas encore de citation.</p>') +
+      '<a class="hd-more" href="#/actu">Toute l’actualité →</a></div>' +
+      '<div class="hd-col">' + titre("Ils ont voté", dernier ? fmtDate(dernier.date) : "") +
+      (dernier ? '<a class="hd-vote" href="#/votes/loi/' + dernier.id + '">' + resPill(dernier) + "<b>" + esc(shortTitle(dernier.titre)) + "</b>" + arc(dernier, 260) + legend(dernier) +
+        '<span class="hd-go">Voir l’hémicycle et le vote des candidats →</span></a>' : "") +
+      (autres.length ? '<a class="hd-more" href="#/votes">Aussi cette semaine : ' + autres.length + " autre" + (autres.length > 1 ? "s votes" : " vote") + " →</a>" : '<a class="hd-more" href="#/votes">Tous les votes →</a>') + "</div>" +
+      '<div class="hd-col">' + titre("Ils proposent", "mot pour mot") +
+      publies.map(function (pp) {
+        var look = partyLook(pp.id, pp.nom);
+        return '<a class="hd-party" href="#/programmes/' + pp.id + '" style="border-top-color:' + look.couleur + '">' + partyBadge(look, 40) + "<span><b>" + esc(pp.nom) + "</b><small>" + pp.mesures.length + " mesure" + (pp.mesures.length > 1 ? "s" : "") + "</small></span></a>";
+      }).join("") +
+      (autresPartis > 0 ? '<p class="cap">' + autresPartis + " parti" + (autresPartis > 1 ? "s n’ont" : " n’a") + " pas encore de programme dans MarIAn.</p>" : "") +
+      '<a class="hd-more" href="#/programmes">Tous les programmes →</a></div></section></div>';
   }
 
   // ======================================================================
@@ -366,10 +413,28 @@
 
   var COL = { p: "#2E9D57", a: "#8C9BB5", c: "#D9480F", n: "#E6DFC6" };
   var PV = { p: "Pour", c: "Contre", a: "Abstention", n: "Non-votant", x: "Absent", aucun: "N’a pas voté" };
-  var CAT_ICON = { institutions: "🏛", retraites: "⏳", immigration: "🛂", securite: "🛡", logement: "⌂", sante: "✚", economie: "€", travail: "💼", climat: "🌿", ecole: "✎", numerique: "📱", societe: "⚖", culture: "🎭", international: "🌍", autres: "…" };
+  // Icônes des catégories, dessinées (pas d'emoji : certains systèmes les affichent comme des boîtes vides).
+  var CAT_SVG = {
+    institutions: "M3 21h18M4 10h16M5 10v8M9 10v8M15 10v8M19 10v8M12 3l9 5H3z",
+    retraites: "M7 3h10M7 21h10M8 3v3a4 4 0 0 0 8 0V3M8 21v-3a4 4 0 0 1 8 0v3",
+    immigration: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+    securite: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+    logement: "M3 11l9-8 9 8M5 10v10h14V10",
+    sante: "M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z",
+    economie: "M17 6a7 7 0 1 0 0 12M4 10h9M4 14h9",
+    travail: "M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM8 7V5h8v2M3 13h18",
+    climat: "M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7",
+    ecole: "M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z",
+    numerique: "M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 17h2",
+    societe: "M12 4v16M5 20h14M6 8h12M6 8l-3 6h6zM18 8l-3 6h6z",
+    culture: "M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z",
+    international: "M5 21V4M5 4h12l-2 4 2 4H5",
+    autres: "M6 12h.01M12 12h.01M18 12h.01"
+  };
+  function catIcon(id, size) { return icon(CAT_SVG[id] || CAT_SVG.autres, size || 20); }
   var catLabel = {};
   MV.categories.forEach(function (c) { catLabel[c.id] = c.label; });
-  var vs = { filter: "tout", limit: 12, q: "", g: null };
+  var vs = { filter: "tout", limit: 12, q: "", g: null, pmode: "tout" };
 
   function loi(id) { return byId(MV.lois, id); }
   function candVoteData(id) { return byId(MV.candidats, id) || { mandats: [], votes: {}, famille: null }; }
@@ -401,17 +466,51 @@
     return '<span class="mini"><i style="width:' + (100 * l.pour / t) + "%;background:" + COL.p + '"></i><i style="width:' + (100 * l.abst / t) + "%;background:" + COL.a + '"></i><i style="width:' + (100 * l.contre / t) + "%;background:" + COL.c + '"></i></span>';
   }
   function resPill(l) { return '<span class="res ' + (l.sort === "adopté" ? "ok" : "ko") + '">' + (l.sort === "adopté" ? "Adopté" : "Rejeté") + "</span>"; }
-  function lawRow(l, query, extra) {
-    return '<a class="law" href="#/votes/loi/' + l.id + (query || "") + '"><span class="m"><span>' + fmtDate(l.date) + (l.lecture ? " · " + esc(l.lecture) : "") + "</span>" + resPill(l) + "</span>" +
-      "<b>" + esc(l.titre) + "</b>" + (extra || miniBar(l)) + "</a>";
+  // Titre court pour les listes : sans « Proposition de loi visant à… ». Le titre officiel complet reste sur la page du vote.
+  function shortTitle(t) {
+    var m = String(t || "").match(/^(?:proposition|projet) de loi(?: organique| constitutionnelle)?\s+(?:visant à|tendant à|portant|relative à la|relative à l[’']|relative aux|relative au|relative à|relatif à la|relatif à l[’']|relatif aux|relatif au|relatif à)\s*(.+)$/i);
+    return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : t;
+  }
+  function lawRow(l, query, extra, cls) {
+    return '<a class="law' + (cls ? " " + cls : "") + '" href="#/votes/loi/' + l.id + (query || "") + '" title="' + esc(l.titre) + '"><span class="m"><span>' + fmtDate(l.date) + (l.lecture ? " · " + esc(l.lecture) : "") + "</span>" + resPill(l) + "</span>" +
+      "<b>" + esc(shortTitle(l.titre)) + "</b>" + (extra || miniBar(l)) + "</a>";
+  }
+
+  function candShortRole(c) {
+    var cv = candVoteData(c.id);
+    if (!cv.mandats.length) return "son groupe";
+    var last = cv.mandats[cv.mandats.length - 1];
+    return last.fin ? "a siégé " + cv.mandats[0].debut.slice(0, 4) + "-" + last.fin.slice(0, 4) : "siège";
+  }
+  function votesDesk() {
+    var l = MV.lois[0], counts = {};
+    MV.lois.forEach(function (x) { counts[x.cat] = (counts[x.cat] || 0) + 1; });
+    var pos = function (g) { var m = Math.max(g.p, g.c, g.a); return m === 0 ? "n" : g.p === m ? "p" : g.c === m ? "c" : "a"; };
+    return '<div class="votes-desk">' +
+      '<section class="vd-head"><div><h1 class="h1">Qui a voté <span>quoi</span> ?</h1><p class="note">Les ' + MV.lois.length +
+      " grands votes de l’Assemblée depuis 2022 : vote final des lois, motions de censure, déclarations du gouvernement. Données officielles, mises à jour chaque nuit.</p></div>" +
+      '<form class="search vd-search" id="vsearch" role="search">' + icon(I.search, 18) + '<label class="sr-only" for="vq">Chercher une loi</label><input id="vq" type="search" placeholder="Chercher une loi : retraites, logement…"></form></section>' +
+      '<section class="vd-top">' + (l ? '<a class="vd-vote" href="#/votes/loi/' + l.id + '"><span class="vd-k"><span>Dernier grand vote · ' + fmtDate(l.date) + "</span>" + resPill(l) + "</span>" +
+        "<b>" + esc(shortTitle(l.titre)) + '</b><span class="vd-row">' + arc(l, 280) + '<span class="vd-groups"><small>Les groupes, de gauche à droite</small><span class="vd-chips">' +
+        l.groupes.filter(function (g) { return g.m > 0; }).map(function (g) { var k = pos(g); return '<i class="' + k + '" title="' + esc((MV.noms[g.g] || g.g) + " : " + PV[k === "n" ? "aucun" : k]) + '">' + esc(g.g.replace(/-.*$/, "")) + "</i>"; }).join("") +
+        '</span><small>Vert : le groupe a voté pour. Orange : contre. Gris : abstention.</small><span class="hd-go">Voir l’hémicycle et le vote des 9 candidats →</span></span></span></a>' : "") +
+      '<aside class="vd-people"><h2>Par personne</h2><p>Ses votes s’il siégeait, sinon ceux de son groupe.</p>' + D.candidates.map(function (c) {
+        var depute = candVoteData(c.id).mandats.length > 0;
+        return '<a href="#/votes/personnes/' + c.id + '"><span class="vd-av' + (depute ? "" : " out") + '" aria-hidden="true">' + initials(c.name) + "</span><b>" + esc(c.name) + "</b><small>" + esc(candShortRole(c)) + "</small></a>";
+      }).join("") + "<small>Pastille pleine : a été député. Contour : votes de son groupe.</small></aside></section>" +
+      '<section class="vd-sec"><div class="hd-h"><h2>Par sujet</h2><span>Classement automatique d’après le titre du texte</span></div><div class="vd-cats">' +
+      MV.categories.filter(function (c) { return counts[c.id]; }).map(function (c) {
+        return '<a class="cat-tile" href="#/votes/sujets/' + c.id + '"><span class="cat-ic">' + catIcon(c.id) + "</span><b>" + esc(c.label) + "</b><small>" + counts[c.id] + " votes</small></a>";
+      }).join("") + "</div></section>" +
+      '<section class="vd-sec"><div class="hd-h"><h2>Les derniers votes</h2><span>Touche un vote pour voir son hémicycle</span></div>' + MV.lois.slice(1, 6).map(function (x) { return lawRow(x); }).join("") + "</section></div>";
   }
 
   function votesStart() {
-    return '<div class="screen enter wide">' + topbar(null, "Qui a voté quoi ?") +
+    return '<div class="screen enter wide">' + votesDesk() + '<div class="votes-mob">' + topbar(null, "Qui a voté quoi ?") +
       '<h1 class="h1">Qui a voté <span>quoi</span> ?</h1><p class="note">Les ' + MV.lois.length + " grands votes de l’Assemblée depuis 2022 : le vote final des lois, les motions de censure, les déclarations du gouvernement. Données officielles, mises à jour chaque nuit.</p>" +
-      '<div class="modes"><a class="mode dark" href="#/votes/sujets"><span class="mode-ic">🗂</span><span><b>Par sujet</b><small>Économie, sécurité, logement… puis les dernières lois</small></span></a>' +
-      '<a class="mode" href="#/votes/personnes"><span class="mode-ic">👤</span><span><b>Par personne</b><small>Comment chaque candidat a voté, ou son groupe s’il n’était pas député</small></span></a></div>' +
-      '<p class="eb">Les derniers votes</p>' + MV.lois.slice(0, 3).map(function (l) { return lawRow(l); }).join("") + foot() + "</div>";
+      '<div class="modes"><a class="mode dark" href="#/votes/sujets"><span class="mode-ic">' + icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", 24) + '</span><span><b>Par sujet</b><small>Économie, sécurité, logement… puis les dernières lois</small></span></a>' +
+      '<a class="mode" href="#/votes/personnes"><span class="mode-ic">' + icon(I.person, 24) + '</span><span><b>Par personne</b><small>Comment chaque candidat a voté, ou son groupe s’il n’était pas député</small></span></a></div>' +
+      '<p class="eb">Les derniers votes</p>' + MV.lois.slice(0, 3).map(function (l) { return lawRow(l); }).join("") + "</div>" + foot() + "</div>";
   }
 
   function votesSujets() {
@@ -423,7 +522,7 @@
       '<label class="search">' + icon(I.search, 18) + '<input id="q" type="search" placeholder="Chercher une loi (ex. « logement »)" value="' + esc(vs.q) + '"></label>' +
       (res ? '<p class="eb">' + res.length + " résultat" + (res.length > 1 ? "s" : "") + "</p>" + (res.map(function (l) { return lawRow(l); }).join("") || '<p class="cap">Aucune loi trouvée.</p>')
         : '<p class="eb">Choisis une catégorie</p><div class="cat-tiles">' + MV.categories.filter(function (c) { return counts[c.id]; }).map(function (c) {
-          return '<a class="cat-tile" href="#/votes/sujets/' + c.id + '"><span class="cat-ic">' + CAT_ICON[c.id] + "</span><b>" + esc(c.label) + "</b><small>" + counts[c.id] + " votes · dernier le " + fmtDate(last[c.id]) + "</small></a>";
+          return '<a class="cat-tile" href="#/votes/sujets/' + c.id + '"><span class="cat-ic">' + catIcon(c.id) + "</span><b>" + esc(c.label) + "</b><small>" + counts[c.id] + " votes · dernier le " + fmtDate(last[c.id]) + "</small></a>";
         }).join("") + "</div>" +
         '<p class="cap">Classement automatique d’après le titre du texte (règles publiques dans agents/collecte/grands_votes.py).</p>') +
       foot() + "</div>";
@@ -435,7 +534,7 @@
       return l.cat === cat && (vs.filter === "tout" || (vs.filter === "adopte" ? l.sort === "adopté" : vs.filter === "rejete" ? l.sort !== "adopté" : l.leg === vs.filter));
     });
     var f = [["tout", "Tout"], ["17", "Depuis 2024"], ["16", "2022-2024"], ["adopte", "Adoptés"], ["rejete", "Rejetés"]];
-    return '<div class="screen enter wide">' + topbar("#/votes/sujets", null).replace("</a></div>", '</a><span class="tag">' + CAT_ICON[cat] + " " + esc(catLabel[cat]) + "</span></div>") +
+    return '<div class="screen enter wide">' + topbar("#/votes/sujets", null).replace("</a></div>", '</a><span class="tag">' + catIcon(cat, 14) + " " + esc(catLabel[cat]) + "</span></div>") +
       '<h1 class="h1">Les derniers votes<br><span>' + esc(catLabel[cat].toLowerCase()) + "</span></h1>" +
       '<div class="chips wrap">' + f.map(function (x) { return '<button type="button" class="chip" data-vfilter="' + x[0] + '" aria-pressed="' + (vs.filter === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
       '<p class="cap">' + list.length + " vote" + (list.length > 1 ? "s" : "") + ", du plus récent au plus ancien. Touche une loi pour voir son hémicycle.</p>" +
@@ -490,7 +589,7 @@
     });
     var sel = vs.g && gs.filter(function (g) { return g.g === vs.g; })[0];
     var back = person ? "#/votes/personnes/" + person.id : query.c ? "#/votes/sujets/" + query.c : "#/votes";
-    return '<div class="screen enter">' + topbar(back, null).replace("</a></div>", '</a><span class="tag">' + CAT_ICON[l.cat] + " " + esc(catLabel[l.cat]) + "</span></div>") + banner +
+    return '<div class="screen enter">' + topbar(back, null).replace("</a></div>", '</a><span class="tag">' + catIcon(l.cat, 14) + " " + esc(catLabel[l.cat]) + "</span></div>") + banner +
       '<div class="box"><p class="cap">' + fmtDate(l.date) + (l.lecture ? " · " + esc(l.lecture) : "") + (l.solennel ? " · scrutin solennel" : "") + " · " + l.leg + "e législature</p>" +
       '<h1 class="vote-title">' + esc(l.titre) + "</h1>" +
       '<span class="result">' + (l.sort === "adopté" ? "Adopté" : "Rejeté") + " · " + l.pour + " pour, " + l.contre + " contre, " + l.abst + " abst.</span>" +
@@ -540,20 +639,30 @@
     var counts = {};
     all.forEach(function (x) { counts[x.l.cat] = (counts[x.l.cat] || 0) + 1; });
     var cats = [["tout", "Tous"]].concat(MV.categories.filter(function (k) { return counts[k.id]; }).map(function (k) { return [k.id, k.label]; }));
-    var list = all.filter(function (x) { return vs.filter === "tout" || x.l.cat === vs.filter; });
-    return '<div class="screen enter">' + topbar("#/votes/personnes", "Par personne") +
+    var list = all.filter(function (x) { return vs.filter === "tout" || x.l.cat === vs.filter; }).filter(function (x) {
+      return vs.pmode === "votes" ? x.v.perso && x.v.pos !== "x" : vs.pmode === "absences" ? x.v.pos === "x" : vs.pmode === "groupe" ? !x.v.perso : true;
+    });
+    var modes = [["tout", "Tous"], ["votes", "Ses votes"], ["absences", "Absences"]];
+    if (grp.length) modes.push(["groupe", "Son groupe"]);
+    return '<div class="screen enter vp">' + topbar("#/votes/personnes", "Par personne") + '<div class="vp-cols"><aside class="vp-side">' +
       '<section class="box"><div class="cand-head"><span class="avatar lg" aria-hidden="true">' + initials(c.name) + '</span><div><span class="name-tag">' + esc(c.name) + '</span><span class="meta">' + esc(c.party) + " · " + esc(candRole(c)) + "</span></div></div>" +
       '<p class="group-note">' + esc(note) + "</p>" +
       (sol && sol.taux !== null ? '<div class="stats"><div class="stat"><b class="accent">' + String(sol.taux).replace(".", ",") + ' %</b><span>des scrutins solennels</span></div><div class="stat"><b>' + voted.length + "/" + perso.length + "</b><span>grands votes où il a voté</span></div></div>" +
         '<p class="cap">Médiane de l’hémicycle aux scrutins solennels : ' + String(med).replace(".", ",") + " %. Beaucoup de lois sont votées dans un hémicycle peu rempli : c’est courant, d’où l’intérêt des scrutins solennels, annoncés à l’avance.</p>" : "") +
-      dist(voted, "Quand il a voté") + dist(grp, "Votes de son groupe") + "</section>" +
-      '<div class="chips">' + cats.map(function (x) { return '<button type="button" class="chip" data-vfilter="' + x[0] + '" aria-pressed="' + (vs.filter === x[0]) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>" +
+      dist(voted, "Quand il a voté") + dist(grp, "Votes de son groupe") + "</section></aside>" +
+      '<section class="vp-main"><div class="vp-tools"><h2 class="h2">Ses votes</h2><label class="vp-select">Sujet <select id="vcat">' + cats.map(function (x) {
+        return '<option value="' + x[0] + '"' + (vs.filter === x[0] ? " selected" : "") + ">" + esc(x[0] === "tout" ? "Tous les sujets" : x[1]) + "</option>";
+      }).join("") + '</select></label><div class="seg" role="group" aria-label="Filtrer les votes">' + modes.map(function (x) {
+        return '<button type="button" data-pmode="' + x[0] + '" aria-pressed="' + (vs.pmode === x[0]) + '">' + x[1] + "</button>";
+      }).join("") + "</div></div>" +
+      '<p class="cap">' + list.length + " vote" + (list.length > 1 ? "s" : "") + ", du plus récent au plus ancien.</p>" +
+      (list.length ? "" : '<p class="cap">Aucun vote pour ce filtre.</p>') +
       list.slice(0, vs.limit).map(function (x) {
         var v = x.v;
         var who = v.perso ? (v.pos === "x" ? "Absent" + (v.gpos ? " · son groupe " + v.g + " : " + PV[v.gpos] : "") : "Son vote") : "Vote du groupe " + v.g + (v.coh !== null && v.coh < 67 ? " (divisé)" : "");
-        return lawRow(x.l, "?p=" + id, '<span class="m" style="align-items:center"><span class="who">' + esc(who) + '</span><span class="pv ' + v.pos + '">' + PV[v.pos] + "</span></span>");
+        return lawRow(x.l, "?p=" + id, '<span class="m" style="align-items:center"><span class="who">' + esc(who) + '</span><span class="pv ' + v.pos + '">' + PV[v.pos] + "</span></span>", v.pos === "x" ? "absent" : "");
       }).join("") +
-      (list.length > vs.limit ? '<button type="button" class="next-btn" data-vmore="1">Voir plus</button>' : "") + foot() + "</div>";
+      (list.length > vs.limit ? '<button type="button" class="next-btn" data-vmore="1">Voir plus</button>' : "") + "</section></div>" + foot() + "</div>";
   }
 
   // ======================================================================
@@ -601,7 +710,7 @@
     if (r.key !== lastRoute) {
       // Nouvel écran : on oublie le groupe allumé et, hors fiche loi, les filtres de liste.
       vs.g = null;
-      if (p[1] !== "loi") { vs.filter = "tout"; vs.limit = 12; }
+      if (p[1] !== "loi") { vs.filter = "tout"; vs.limit = 12; vs.pmode = "tout"; }
       lastRoute = r.key;
     }
     switch (p[0]) {
@@ -658,7 +767,7 @@
   function toggleIn(list, v) { var i = list.indexOf(v); if (i === -1) list.push(v); else list.splice(i, 1); return list; }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-term],[data-close],[data-chap],[data-mesure],[data-amode],[data-apick],[data-follow],[data-fsujet],[data-vfilter],[data-vmore],[data-vg]");
+    var t = e.target.closest("[data-term],[data-close],[data-chap],[data-mesure],[data-amode],[data-apick],[data-follow],[data-fsujet],[data-vfilter],[data-vmore],[data-vg],[data-pmode]");
     if (!t) return;
     var d = t.dataset;
     if (d.term !== undefined) openTerm(+d.term);
@@ -672,9 +781,11 @@
     else if (d.vfilter) { vs.filter = d.vfilter; vs.limit = 12; rerender(); }
     else if (d.vmore) { vs.limit += 12; rerender(); }
     else if (d.vg) { vs.g = vs.g === d.vg ? null : d.vg; rerender(); }
+    else if (d.pmode) { vs.pmode = d.pmode; vs.limit = 12; rerender(); }
   });
 
   document.addEventListener("change", function (e) {
+    if (e.target.id === "vcat") { vs.filter = e.target.value; vs.limit = 12; rerender(); return; }
     var m = e.target.getAttribute && e.target.getAttribute("data-fmedia");
     if (!m) return;
     var p = prefs(), all = Object.keys(MA.medias), cur = p.medias || all.slice();
@@ -685,6 +796,13 @@
   });
 
   document.addEventListener("input", function (e) { if (e.target.id === "q") { vs.q = e.target.value; rerender(true); } });
+  // Recherche de la vitrine « Qui a voté quoi ? » : on passe à la page Par sujet avec le mot cherché.
+  document.addEventListener("submit", function (e) {
+    if (e.target.id !== "vsearch") return;
+    e.preventDefault();
+    vs.q = (e.target.querySelector("input") || {}).value || "";
+    location.hash = "#/votes/sujets";
+  });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
 
   // Écran de chargement : une fois par visite, retiré au bout d'un instant ou au toucher.
