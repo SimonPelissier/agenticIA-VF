@@ -6,8 +6,8 @@
 
 window.DATA = {
   appName: "MarIAn",
-  // Date provisoire du 1er tour, en attente du décret.
-  electionDate: "2027-04-11",
+  // Date du 1er tour annoncée en Conseil des ministres le 1er juillet 2026, provisoire jusqu’au décret.
+  electionDate: "2027-04-18",
   electionDateProvisional: true,
   updatedAt: "8 octobre 2026",
 
