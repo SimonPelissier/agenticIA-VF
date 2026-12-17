@@ -26,3 +26,4 @@ Mis à jour à la fin de chaque tâche.
 | Design ordinateur : accueil et « Qui a voté quoi ? » plus visuels, icônes sans emoji | Simon | Terminé | Titres courts : seuls « visant à », « portant », « relatif à »… sont raccourcis ; vérifier sur de vrais écrans |
 | Page d’un vote : nouvelle mise en page (hémicycle conservé) | Simon | Terminé | Fait aussi dans l’interface MCP |
 | Interface MCP : reprendre le nouveau design de la page d’un vote | Simon | Terminé | Vérifier l’affichage dans claude.ai après fusion |
+| Compte à rebours : premier tour le 18 avril 2027 (au lieu du 11) | Simon | En cours | |
